@@ -1,0 +1,227 @@
+.ordini-tavolo {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.ordini-tavolo-titolo {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 800;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--text-main);
+}
+
+.ordini-vuoto {
+    margin: 2rem 0;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+/* Elenco con scorrimento: a 360x640 lascia visibile l'header e il titolo */
+.ordini {
+    list-style: none;
+    margin: 0;
+    padding: .25rem .25rem .25rem 0;
+    max-height: calc(100dvh - 11rem);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+}
+
+    .ordini::-webkit-scrollbar {
+        width: 12px;
+    }
+
+    .ordini::-webkit-scrollbar-track {
+        background: var(--cream-soft);
+    }
+
+    .ordini::-webkit-scrollbar-thumb {
+        background: var(--wood-soft);
+        border-radius: 6px;
+    }
+
+    .ordini:focus-visible {
+        outline: 3px solid var(--primary-red);
+        outline-offset: -3px;
+    }
+
+/* ---- Card ordine ---- */
+.ordine {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .75rem;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    box-shadow: 0 2px 6px var(--box-shade);
+}
+
+.ordine-testata {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.ordine-numero {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+/* Segnaposto icona (ordine pronto): sostituire con <img> o SVG */
+.ordine-icona {
+    position: absolute;
+    top: .6rem;
+    right: .75rem;
+    width: 84px;
+    height: 68px;
+    border-radius: 12px;
+    background: #e8dccf;
+}
+
+.ordine-righe {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 1.1rem;
+    font-size: 1.1rem;
+    line-height: 1.4;
+    color: var(--text-main);
+}
+
+.ordine-piede {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-top: .35rem;
+}
+
+.ordine-totale {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+/* ---- Badge di stato ---- */
+.badge-stato {
+    display: inline-block;
+    padding: .15rem .75rem;
+    border: 1px solid transparent;
+    font-size: 1rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.stato-ricevuto {
+    background: var(--wood-soft);
+    border-color: var(--wood-border);
+    color: #fff;
+}
+
+.stato-in_preparazione {
+    background: var(--orange-soft);
+    border-color: var(--orange-border);
+    color: var(--wood);
+}
+
+.stato-pronto {
+    background: var(--green-soft);
+    border-color: var(--green-border);
+    color: var(--accent-green);
+}
+
+.stato-servito {
+    background: transparent;
+    border-color: var(--green-border);
+    color: var(--accent-green);
+}
+
+.stato-annullato {
+    background: var(--cream-soft);
+    border-color: var(--cream-border);
+    color: var(--text-secondary);
+}
+
+/* ---- Azioni ---- */
+.azione {
+    flex: 0 0 auto;
+    min-width: 120px;
+    min-height: 48px;
+    padding: .4rem 1.2rem;
+    border-radius: 999px;
+    font-size: 1.15rem;
+    cursor: pointer;
+}
+
+.azione-annulla {
+    background: var(--primary-red);
+    border: 1px solid var(--tomato-border);
+    color: #fff;
+}
+
+.azione-portato {
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    font-weight: 600;
+    color: var(--accent-green);
+}
+
+.azione:active {
+    transform: scale(.96);
+}
+
+.azione:focus-visible {
+    outline: 3px solid var(--primary-red);
+    outline-offset: 2px;
+}
+
+.ordine-piede {
+    flex-wrap: wrap;
+}
+
+.conferma-annullo {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-weight: 700;
+    color: var(--accent-tomato);
+}
+
+.conferma-annullo .azione {
+    min-width: 64px;
+    padding: .4rem .8rem;
+}
+
+.azione-neutra {
+    background: var(--cream-soft);
+    border: 1px solid var(--cream-border);
+    color: var(--text-main);
+}
+
+.ordini-avviso,
+.ordini-errore {
+    margin: 0;
+    padding: .6rem .75rem;
+    border-radius: 10px;
+    font-size: .95rem;
+}
+
+.ordini-avviso {
+    background: var(--cream);
+    border: 1px solid var(--cream-border);
+    color: var(--wood-soft);
+}
+
+.ordini-errore {
+    background: var(--orange-soft);
+    border: 1px solid var(--orange-border);
+    color: var(--accent-tomato);
+}

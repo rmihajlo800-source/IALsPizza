@@ -1,0 +1,49 @@
+﻿@page "/cameriere/tavoli/{IdTavolo:int}"
+
+<PageTitle>Tavolo @IdTavolo</PageTitle>
+
+<SectionContent SectionName="indietro">
+    <a href="/cameriere/tavoli" class="link-indietro" aria-label="Torna all'elenco dei tavoli">
+        <span class="icona-indietro" aria-hidden="true"></span>
+    </a>
+</SectionContent>
+
+<SectionContent SectionName="titolo">
+    <h1>Tavolo @IdTavolo</h1>
+</SectionContent>
+
+<div class="selezione">
+    <nav class="azioni-tavolo">
+        <a href="/cameriere/tavoli/@IdTavolo/nuovo-ordine" class="azione-card">
+            <span class="azione-icona azione-icona-nuovo" aria-hidden="true"></span>
+            <span class="azione-testo">
+                <span class="azione-nome">NUOVO ORDINE</span>
+                <span class="azione-descrizione">Prendi una nuova comanda</span>
+            </span>
+            <span class="azione-chevron" aria-hidden="true">›</span>
+        </a>
+
+        <a href="/cameriere/tavoli/@IdTavolo/ordini" class="azione-card">
+            <span class="azione-icona azione-icona-ordini" aria-hidden="true"></span>
+            <span class="azione-testo">
+                <span class="azione-nome">ORDINI</span>
+                <span class="azione-descrizione">Visualizza e gestisci</span>
+            </span>
+            <span class="azione-chevron" aria-hidden="true">›</span>
+        </a>
+
+        <a href="/cameriere/tavoli/@IdTavolo/cassa" class="azione-card">
+            <span class="azione-icona azione-icona-cassa" aria-hidden="true"></span>
+            <span class="azione-testo">
+                <span class="azione-nome">CASSA</span>
+                <span class="azione-descrizione">Chiudi il tavolo e incassa</span>
+            </span>
+            <span class="azione-chevron" aria-hidden="true">›</span>
+        </a>
+    </nav>
+</div>
+
+@code {
+    [Parameter]
+    public int IdTavolo { get; set; }
+}

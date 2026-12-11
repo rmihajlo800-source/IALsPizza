@@ -1,0 +1,261 @@
+.pers {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+}
+
+.pers-tavolo {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 800;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--text-main);
+}
+
+.pers-ricetta {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+    padding-left: .25rem;
+}
+
+.pers-ricetta-etichetta {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--wood);
+}
+
+.pers-ricetta-nome {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+/* ---- Schede rimozioni / aggiunte ---- */
+.pers-schede {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .75rem;
+}
+
+.scheda {
+    min-height: 48px;
+    padding: .4rem 1rem;
+    background: var(--cream-soft);
+    border: 2px solid var(--cream-border);
+    border-radius: 16px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+/* Scheda non attiva: attenuata, come nel mockup */
+.scheda[aria-pressed="false"] {
+    opacity: .55;
+    font-weight: 500;
+}
+
+.scheda:focus-visible {
+    outline: 3px solid var(--primary-red);
+    outline-offset: 2px;
+}
+
+/* ---- Tabella con scorrimento ---- */
+.pers-tabella {
+    max-height: 15rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+}
+
+.pers-tabella::-webkit-scrollbar {
+    width: 12px;
+}
+
+    .pers-tabella::-webkit-scrollbar-track {
+        background: var(--cream-soft);
+    }
+
+    .pers-tabella::-webkit-scrollbar-thumb {
+        background: var(--wood-soft);
+        border-radius: 6px;
+    }
+
+.pers-tabella:focus-visible {
+    outline: 3px solid var(--primary-red);
+    outline-offset: -3px;
+}
+
+.pers-tabella table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+/* Intestazione fissa durante lo scorrimento */
+.pers-tabella th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: .55rem .5rem;
+    background: var(--cream-soft);
+    border-bottom: 1px solid var(--cream-border);
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--text-main);
+}
+
+.pers-tabella td {
+    padding: .4rem .5rem .4rem .75rem;
+    vertical-align: middle;
+}
+
+/* Linea verticale tra le due colonne */
+.pers-tabella th:first-child,
+.pers-tabella td:first-child {
+    width: 55%;
+    border-right: 1px solid var(--cream-border);
+    text-align: left;
+}
+
+.pers-tabella th:last-child,
+.pers-tabella td:last-child {
+    text-align: center;
+}
+
+.ing-nome {
+    display: block;
+    font-size: 1.1rem;
+    color: var(--text-main);
+}
+
+.ing-rimosso {
+    text-decoration: line-through;
+    text-decoration-color: var(--primary-red);
+    text-decoration-thickness: 2px;
+}
+
+.ing-importo {
+    display: block;
+    font-size: .85rem;
+    color: var(--text-secondary);
+}
+
+/* ---- Pulsanti di riga ---- */
+.btn-riga {
+    min-width: 110px;
+    min-height: 44px;
+    padding: .3rem 1rem;
+    border-radius: 999px;
+    font-size: 1.05rem;
+    cursor: pointer;
+}
+
+.riga-rimuovi {
+    background: var(--accent-tomato);
+    border: 1px solid var(--tomato-border);
+    color: #fff;
+}
+
+.riga-aggiungi {
+    background: var(--wood);
+    border: 1px solid var(--wood-border);
+    color: #fff;
+}
+
+.riga-annulla {
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    color: var(--accent-green);
+}
+
+/* ---- Prezzo e azioni finali ---- */
+.pers-prezzo {
+    margin: .25rem 0 0;
+    padding-left: .25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem .6rem;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.pers-importo {
+    white-space: nowrap;
+}
+
+.pers-azioni {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.pers-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 128px;
+    min-height: 52px;
+    padding: .4rem 1.2rem;
+    border-radius: 999px;
+    font-size: 1.15rem;
+    text-decoration: none;
+}
+
+.pers-annulla {
+    background: var(--primary-red);
+    border: 1px solid var(--tomato-border);
+    color: #fff;
+}
+
+.pers-applica {
+    background: var(--cream);
+    border: 1px solid var(--cream-border);
+    box-shadow: 0 2px 4px var(--box-shade);
+    color: var(--text-main);
+}
+
+.btn-riga:active,
+.pers-btn:active {
+    transform: scale(.96);
+}
+
+.btn-riga:focus-visible,
+.pers-btn:focus-visible {
+    outline: 3px solid var(--primary-red);
+    outline-offset: 2px;
+}
+
+button.pers-btn {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.pers-applica:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.pers-messaggio {
+    margin: 1.5rem 0;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.pers-errore {
+    margin: 0;
+    padding: .6rem .75rem;
+    background: var(--orange-soft);
+    border: 1px solid var(--orange-border);
+    border-radius: 10px;
+    font-size: .95rem;
+    color: var(--accent-tomato);
+}

@@ -1,0 +1,113 @@
+﻿@page "/cameriere/tavoli/{IdTavolo:int}/nuovo-ordine"
+@using Microsoft.Data.SqlClient
+@inject MenuRepository Menu
+@inject BozzaOrdine Bozza
+
+<PageTitle>Nuovo ordine - Tavolo @IdTavolo</PageTitle>
+
+<SectionContent SectionName="indietro">
+    <a href="/cameriere/tavoli/@IdTavolo" class="link-indietro" aria-label="Torna al tavolo">
+        <span class="icona-indietro" aria-hidden="true"></span>
+    </a>
+</SectionContent>
+
+<SectionContent SectionName="titolo">
+    <h1>Nuovo ordine</h1>
+</SectionContent>
+
+<div class="nuovo-ordine">
+    <p class="nuovo-tavolo">Tavolo @IdTavolo</p>
+
+    <div class="categorie">
+        <button type="button" class="categoria categoria-pizze"
+                aria-pressed="@(categoria == "pizze" ? "true" : "false")"
+                @onclick="@(() => categoria = "pizze")">
+            <span class="categoria-nome">PIZZE</span>
+        </button>
+
+        <button type="button" class="categoria categoria-bibite"
+                aria-pressed="@(categoria == "bibite" ? "true" : "false")"
+                @onclick="@(() => categoria = "bibite")">
+            <span class="categoria-nome">BIBITE</span>
+        </button>
+    </div>
+
+    @if (errore is not null)
+    {
+        <p class="nuovo-errore" role="alert">@errore</p>
+    }
+    else if (prodotti is null)
+    {
+        <p class="nuovo-messaggio">Caricamento…</p>
+    }
+    else
+    {
+        <ul class="prodotti" tabindex="0" aria-label="Elenco prodotti">
+            @foreach (var p in prodotti.Where(x => x.Categoria == categoria))
+            {
+                <li class="prodotto">
+                    <span class="prodotto-nome">@p.Nome</span>
+                    <span class="prodotto-prezzo">@Euro(p.Prezzo)</span>
+
+                    @if (p.Personalizzabile)
+                    {
+                        <a href="/cameriere/tavoli/@IdTavolo/nuovo-ordine/personalizza/@p.IdProdotto" class="btn-adatta">ADATTA</a>
+                    }
+
+                    <div class="controlli">
+                        <button type="button" class="btn-quantita btn-meno"
+                                aria-label="Togli @p.Nome"
+                                disabled="@(Quantita(p) == 0)"
+                                @onclick="() => Bozza.Togli(p.IdProdotto)">
+                            −
+                        </button>
+                        <span class="quantita" aria-live="polite">@Quantita(p)</span>
+                        <button type="button" class="btn-quantita btn-piu"
+                                aria-label="Aggiungi @p.Nome"
+                                @onclick="() => Bozza.Aggiungi(p)">
+                            +
+                        </button>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+
+    <div class="barra-totale">
+        <p class="totale">
+            <span class="totale-etichetta">TOTALE:</span>
+            <span class="totale-importo">@Euro(Bozza.Totale)</span>
+        </p>
+        <a href="/cameriere/tavoli/@IdTavolo/nuovo-ordine/riepilogo" class="btn-riepilogo">RIEPILOGO</a>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int IdTavolo { get; set; }
+
+    private IReadOnlyList<ProdottoMenu>? prodotti;
+    private string categoria = "pizze";
+    private string? errore;
+
+    // Parte prima del primo rendering: la bozza è sempre quella di questo tavolo
+    // Il componente non viene riusato tra tavoli diversi
+    protected override void OnInitialized() => Bozza.Avvia(IdTavolo);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            prodotti = await Menu.ProdottiAttiviAsync();
+        }
+        catch (SqlException)
+        {
+            errore = "Impossibile leggere il menù. Verificare la connessione al database";
+        }
+    }
+
+    private int Quantita(ProdottoMenu p) => Bozza.QuantitaSemplice(p.IdProdotto);
+
+    private static string Euro(decimal importo) =>
+        $"€ {importo.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))}";
+}

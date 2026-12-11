@@ -1,0 +1,202 @@
+﻿@page "/cameriere/tavoli/{IdTavolo:int}/nuovo-ordine/personalizza/{IdProdotto:int}"
+@using Microsoft.Data.SqlClient
+@inject MenuRepository Menu
+@inject BozzaOrdine Bozza
+@inject NavigationManager Navigation
+
+<PageTitle>Personalizza - Tavolo @IdTavolo</PageTitle>
+
+<SectionContent SectionName="indietro">
+    <a href="/cameriere/tavoli/@IdTavolo/nuovo-ordine" class="link-indietro" aria-label="Torna al nuovo ordine">
+        <span class="icona-indietro" aria-hidden="true"></span>
+    </a>
+</SectionContent>
+
+<SectionContent SectionName="titolo">
+    <h1>Personalizza</h1>
+</SectionContent>
+
+<div class="pers">
+    <p class="pers-tavolo">Tavolo @IdTavolo</p>
+
+    @if (errore is not null)
+    {
+        <p class="pers-errore" role="alert">@errore</p>
+    }
+    else if (!caricato)
+    {
+        <p class="pers-messaggio">Caricamento…</p>
+    }
+    else if (prodotto is null)
+    {
+        <p class="pers-messaggio">Questo prodotto non è personalizzabile.</p>
+        <a href="/cameriere/tavoli/@IdTavolo/nuovo-ordine" class="pers-btn pers-applica">torna al menù</a>
+    }
+    else
+    {
+        <p class="pers-ricetta">
+            <span class="pers-ricetta-etichetta">Ricetta:</span>
+            <span class="pers-ricetta-nome">@prodotto.Nome</span>
+        </p>
+
+        <div class="pers-schede">
+            <button type="button" class="scheda"
+                    aria-pressed="@(vista == "rimozioni" ? "true" : "false")"
+                    @onclick="@(() => vista = "rimozioni")">
+                rimozioni
+            </button>
+            <button type="button" class="scheda"
+                    aria-pressed="@(vista == "aggiunte" ? "true" : "false")"
+                    @onclick="@(() => vista = "aggiunte")">
+                aggiunte
+            </button>
+        </div>
+
+        <div class="pers-tabella" tabindex="0" aria-label="Ingredienti">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Ingrediente</th>
+                        <th scope="col">Modifica</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in IngredientiVista)
+                    {
+                        var attivo = Selezionato(i.IdIngrediente);
+                        <tr>
+                            <td>
+                                <span class="ing-nome @(attivo && vista == "rimozioni" ? "ing-rimosso" : "")">@i.Nome</span>
+                                <span class="ing-importo">@(vista == "rimozioni" ? "−" : "+") @Euro(i.Importo)</span>
+                            </td>
+                            <td>
+                                @if (attivo)
+                                {
+                                    <button type="button" class="btn-riga riga-annulla"
+                                            @onclick="() => Toggle(i.IdIngrediente)">
+                                        annulla
+                                    </button>
+                                }
+                                else if (vista == "rimozioni")
+                                {
+                                    <button type="button" class="btn-riga riga-rimuovi"
+                                            @onclick="() => Toggle(i.IdIngrediente)">
+                                        rimuovi
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn-riga riga-aggiungi"
+                                            @onclick="() => Toggle(i.IdIngrediente)">
+                                        aggiungi
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (!PrezzoValido)
+        {
+            <p class="pers-errore" role="alert">Il prezzo della riga non può essere inferiore a 0.</p>
+        }
+
+        <p class="pers-prezzo">
+            <span>PREZZO:</span>
+            <span class="pers-importo">@Euro(Prezzo)</span>
+        </p>
+
+        <div class="pers-azioni">
+            <a href="/cameriere/tavoli/@IdTavolo/nuovo-ordine" class="pers-btn pers-annulla">annulla</a>
+            <button type="button" class="pers-btn pers-applica"
+                    disabled="@(!PrezzoValido)"
+                    @onclick="Applica">
+                applica
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int IdTavolo { get; set; }
+
+    [Parameter]
+    public int IdProdotto { get; set; }
+
+    private ProdottoMenu? prodotto;
+    private IReadOnlyList<IngredienteAdatta> ingredienti = [];
+    private bool caricato;
+    private string? errore;
+
+    private string vista = "rimozioni";            // "rimozioni" oppure "aggiunte"
+    private readonly HashSet<int> rimossi = [];    // id degli ingredienti rimossi
+    private readonly HashSet<int> aggiunti = [];   // id degli ingredienti aggiunti
+
+    protected override void OnInitialized() => Bozza.Avvia(IdTavolo);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            prodotto = await Menu.ProdottoPersonalizzabileAsync(IdProdotto);
+            if (prodotto is not null)
+            {
+                ingredienti = await Menu.IngredientiPerProdottoAsync(IdProdotto);
+            }
+        }
+        catch (SqlException)
+        {
+            errore = "Impossibile leggere gli ingredienti. Verificare la connessione al database.";
+        }
+
+        caricato = true;
+    }
+
+    private IEnumerable<IngredienteAdatta> IngredientiVista => vista == "rimozioni"
+        ? ingredienti.Where(i => i.InRicetta) // Scheda "rimozioni": ingredienti della ricetta
+        : ingredienti.Where(i => i.Attivo); // Scheda "aggiunte": ingredienti attivi
+
+    private bool Selezionato(int idIngrediente) =>
+        (vista == "rimozioni" ? rimossi : aggiunti).Contains(idIngrediente);
+
+    // Premuto una volta imposta la modifica, premuto di nuovo la annulla
+    private void Toggle(int idIngrediente)
+    {
+        var insieme = vista == "rimozioni" ? rimossi : aggiunti;
+        if (!insieme.Remove(idIngrediente))
+        {
+            insieme.Add(idIngrediente);
+        }
+    }
+
+    // Prezzo del prodotto + aggiunte - rimozioni
+    private decimal Prezzo => prodotto is null ? 0 :
+        prodotto.Prezzo
+        + ingredienti.Where(i => aggiunti.Contains(i.IdIngrediente)).Sum(i => i.Importo)
+        - ingredienti.Where(i => rimossi.Contains(i.IdIngrediente)).Sum(i => i.Importo);
+
+    private bool PrezzoValido => Prezzo >= 0;
+
+    private void Applica()
+    {
+        if (prodotto is null || !PrezzoValido) return;
+
+        // Importo con segno, come nel database: negativo per le rimozioni
+        var personalizzazioni = ingredienti
+            .Where(i => rimossi.Contains(i.IdIngrediente))
+            .Select(i => new PersonalizzazioneBozza(i.IdIngrediente, i.Nome, "rimozione", -i.Importo))
+            .Concat(ingredienti
+                .Where(i => aggiunti.Contains(i.IdIngrediente))
+                .Select(i => new PersonalizzazioneBozza(i.IdIngrediente, i.Nome, "aggiunta", i.Importo)))
+            .ToList();
+
+        Bozza.AggiungiPersonalizzata(prodotto, personalizzazioni);
+        Navigation.NavigateTo($"/cameriere/tavoli/{IdTavolo}/nuovo-ordine");
+    }
+
+    private static string Euro(decimal importo) =>
+        $"€ {importo.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))}";
+}

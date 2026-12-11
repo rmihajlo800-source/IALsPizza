@@ -1,0 +1,169 @@
+.tavoli {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.tavolo {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    min-height: 76px;
+    padding: 1.4rem .75rem .6rem;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    box-shadow: 0 2px 6px var(--box-shade);
+}
+
+/* Pillola con il nome, centrata sul bordo superiore */
+.tavolo-nome {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: .25rem 1.1rem;
+    background: var(--wood);
+    border: 1px solid var(--wood-border);
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: .95rem;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #fff;
+    pointer-events: none;
+}
+
+/* Varianti di stato della card */
+.tavolo-con-pronto {
+    background: var(--green-soft);
+    border-color: var(--green-border);
+}
+
+.tavolo-riservato {
+    border-color: var(--accent-orange);
+}
+
+/* Blocco icona + stato (occupato) */
+.tavolo-sinistra {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .1rem;
+}
+
+/* Segnaposto icone: sostituire con <img> o SVG */
+.tavolo-icona {
+    display: block;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: #e8dccf;
+}
+
+.tavolo-icona-grande {
+    width: 64px;
+    height: 56px;
+}
+
+/* Etichette di stato */
+.tavolo-stato {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.stato-occupato {
+    color: var(--accent-tomato);
+}
+
+.stato-riservato {
+    color: var(--accent-orange);
+}
+
+.stato-disponibile {
+    color: var(--accent-green);
+}
+
+.tavolo-pronto {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    color: var(--accent-green);
+}
+
+.tavolo-puntini {
+    font-size: 1.4rem;
+    letter-spacing: .15em;
+    color: var(--text-secondary);
+}
+
+/* Pulsanti RISERVA / LIBERA */
+.tavolo-azione {
+    position: relative;
+    z-index: 1;
+    min-width: 110px;
+    min-height: 44px;
+    padding: .4rem 1rem;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.azione-riserva {
+    background: var(--accent-orange);
+    border: 1px solid var(--orange-border);
+    color: #fff;
+}
+
+.azione-libera {
+    background: var(--accent-green);
+    border: 1px solid var(--green-border);
+    color: #fff;
+}
+
+.tavolo-azione:active {
+    transform: scale(.97);
+}
+
+.tavolo-link {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+}
+
+.tavolo-link:focus-visible {
+    outline: 3px solid var(--primary-red);
+    outline-offset: 2px;
+}
+
+.tavoli-messaggio {
+    margin: 2rem 0;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.tavoli-avviso,
+.tavoli-errore {
+    margin: 0 0 1rem;
+    padding: .6rem .75rem;
+    border-radius: 10px;
+    font-size: .95rem;
+}
+
+.tavoli-avviso {
+    background: var(--cream);
+    border: 1px solid var(--cream-border);
+    color: var(--wood-soft);
+}
+
+.tavoli-errore {
+    background: var(--orange-soft);
+    border: 1px solid var(--orange-border);
+    color: var(--accent-tomato);
+}

@@ -1,0 +1,173 @@
+﻿@page "/cucina/ordini"
+@implements IDisposable
+@using Microsoft.Data.SqlClient
+@inject OrdiniRepository Ordini
+
+<PageTitle>Coda ordini</PageTitle>
+
+<SectionContent SectionName="titolo">
+    <h1>Coda ordini</h1>
+</SectionContent>
+
+<div class="coda">
+    <div class="coda-testata">
+        <p class="coda-contatore">@Contatore</p>
+        <span class="coda-icona" aria-hidden="true"></span>
+    </div>
+
+    @if (avviso is not null)
+    {
+        <p class="coda-avviso" role="status">@avviso</p>
+    }
+
+    @if (errore is not null)
+    {
+        <p class="coda-errore" role="alert">@errore</p>
+    }
+    else if (ordini is null)
+    {
+        <p class="coda-messaggio">Caricamento…</p>
+    }
+    else if (ordini.Count == 0)
+    {
+        <p class="coda-messaggio">Nessun ordine in coda.</p>
+    }
+    else
+    {
+        <div class="coda-intestazione" aria-hidden="true">
+            <span>Ordine</span>
+            <span>Tavolo</span>
+            <span>Stato</span>
+            <span>Contenuto</span>
+            <span>Orario</span>
+            <span>Azione</span>
+        </div>
+
+        <ul class="coda-elenco">
+            @foreach (var o in ordini)
+            {
+                <li class="ordine">
+                    <span class="ordine-numero">n. @o.Numero</span>
+                    <span class="ordine-tavolo">tavolo @o.Tavolo</span>
+
+                    <span class="ordine-stato">
+                        @if (o.Stato == "ricevuto")
+                        {
+                            <span class="badge-stato badge-ricevuto">RICEVUTO</span>
+                        }
+                        else
+                        {
+                            <span class="badge-stato badge-preparazione">IN PREPARAZIONE</span>
+                        }
+                    </span>
+
+                    <ul class="ordine-righe">
+                        @foreach (var riga in o.Righe)
+                        {
+                            <li>@riga</li>
+                        }
+                    </ul>
+
+                    <span class="ordine-orario">@o.DataCreazione.ToString("HH:mm")</span>
+
+                    <span class="ordine-azione">
+                        @if (o.Stato == "ricevuto")
+                        {
+                            <button type="button" class="azione azione-presa"
+                                    @onclick="() => PrendiInCarico(o.Numero)">
+                                PRENDI IN CARICO
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button" class="azione azione-pronto"
+                                    @onclick="() => SegnaPronto(o.Numero)">
+                                PRONTO
+                            </button>
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<OrdineCoda>? ordini;
+    private string? errore;
+    private string? avviso;
+    private readonly CancellationTokenSource cts = new();
+
+    private string Contatore => ordini is null
+        ? ""
+        : ordini.Count == 1 ? "1 Ordine in attesa" : $"{ordini.Count} Ordini in attesa";
+
+    protected override async Task OnInitializedAsync() => await Carica();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = AggiornaPeriodicamenteAsync();
+        }
+    }
+
+    private async Task Carica()
+    {
+        try
+        {
+            ordini = await Ordini.CodaCucinaAsync();
+            errore = null;
+        }
+        catch (SqlException)
+        {
+            errore = "Impossibile leggere gli ordini. Verificare la connessione al database.";
+        }
+    }
+
+    // Aggiornamento automatico ogni 10 secondi
+    private async Task AggiornaPeriodicamenteAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cts.Token))
+            {
+                await Carica();
+                if (cts.IsCancellationRequested) break;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // pagina chiusa: il ciclo termina
+        }
+    }
+
+    private Task PrendiInCarico(int idOrdine) =>
+        Cambia(() => Ordini.PrendiInCaricoAsync(idOrdine));
+
+    private Task SegnaPronto(int idOrdine) =>
+        Cambia(() => Ordini.SegnaProntoAsync(idOrdine));
+
+    private async Task Cambia(Func<Task<bool>> operazione)
+    {
+        try
+        {
+            var riuscita = await operazione();
+            avviso = riuscita ? null : "Operazione non eseguita: l'ordine è stato modificato da un altro utente";
+        }
+        catch (SqlException ex)
+        {
+            avviso = ErroriDatabase.MessaggioRegola(ex) ?? "Operazione non riuscita. Riprovare.";
+        }
+
+        await Carica();
+    }
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        cts.Dispose();
+    }
+}

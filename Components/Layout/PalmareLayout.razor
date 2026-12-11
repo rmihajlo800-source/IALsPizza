@@ -1,0 +1,15 @@
+﻿@inherits LayoutComponentBase
+
+<div class="palmare">
+    <header class="palmare-header">
+        <div class="palmare-sinistra">
+            <SectionOutlet SectionName="indietro" />
+            <SectionOutlet SectionName="titolo" />
+        </div>
+        <a href="/" class="palmare-cambia">Cambia profilo</a>
+    </header>
+
+    <main class="palmare-main">
+        @Body
+    </main>
+</div>

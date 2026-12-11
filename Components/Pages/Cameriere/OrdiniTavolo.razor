@@ -1,0 +1,188 @@
+﻿@page "/cameriere/tavoli/{IdTavolo:int}/ordini"
+@implements IDisposable
+@using Microsoft.Data.SqlClient
+@inject OrdiniRepository Ordini
+
+<PageTitle>Ordini - Tavolo @IdTavolo</PageTitle>
+
+<SectionContent SectionName="indietro">
+    <a href="/cameriere/tavoli/@IdTavolo" class="link-indietro" aria-label="Torna al tavolo">
+        <span class="icona-indietro" aria-hidden="true"></span>
+    </a>
+</SectionContent>
+
+<SectionContent SectionName="titolo">
+    <h1>Ordini</h1>
+</SectionContent>
+
+<div class="ordini-tavolo">
+    <p class="ordini-tavolo-titolo">Tavolo @IdTavolo</p>
+
+    @if (avviso is not null)
+    {
+        <p class="ordini-avviso" role="status">@avviso</p>
+    }
+
+    @if (errore is not null)
+    {
+        <p class="ordini-errore" role="alert">@errore</p>
+    }
+    else if (ordini is null)
+    {
+        <p class="ordini-vuoto">Caricamento…</p>
+    }
+    else if (ordini.Count == 0)
+    {
+        <p class="ordini-vuoto">Nessun ordine per questo tavolo.</p>
+    }
+    else
+    {
+        <ul class="ordini" tabindex="0" aria-label="Ordini del tavolo">
+            @foreach (var o in ordini)
+            {
+                <li class="ordine">
+                    <div class="ordine-testata">
+                        <span class="ordine-numero">n.@o.Numero:</span>
+                        <span class="badge-stato stato-@o.Stato">@Etichetta(o.Stato)</span>
+                    </div>
+
+                    @if (o.Stato == "pronto")
+                    {
+                        <span class="ordine-icona" aria-hidden="true"></span>
+                    }
+
+                    <ul class="ordine-righe">
+                        @foreach (var riga in o.Righe)
+                        {
+                            <li>@riga</li>
+                        }
+                    </ul>
+
+                    <div class="ordine-piede">
+                        <p class="ordine-totale">TOTALE: @Euro(o.Totale)</p>
+
+                        @if (o.Stato == "ricevuto")
+                        {
+                            @if (daAnnullare == o.Numero)
+                            {
+                                <div class="conferma-annullo">
+                                    <span>Annullare?</span>
+                                    <button type="button" class="azione azione-annulla"
+                                            @onclick="() => Annulla(o.Numero)">
+                                        sì
+                                    </button>
+                                    <button type="button" class="azione azione-neutra"
+                                            @onclick="() => daAnnullare = null">
+                                        no
+                                    </button>
+                                </div>
+                            }
+                            else
+                            {
+                                <button type="button" class="azione azione-annulla"
+                                        @onclick="() => daAnnullare = o.Numero">
+                                    annulla
+                                </button>
+                            }
+                        }
+                        else if (o.Stato == "pronto")
+                        {
+                            <button type="button" class="azione azione-portato"
+                                    @onclick="() => Portato(o.Numero)">
+                                portato
+                            </button>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int IdTavolo { get; set; }
+
+    private IReadOnlyList<OrdineTavolo>? ordini;
+    private string? errore;
+    private string? avviso;
+    private int? daAnnullare;   // numero dell'ordine in attesa di conferma di annullamento
+    private readonly CancellationTokenSource cts = new();
+
+    protected override async Task OnInitializedAsync() => await Carica();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = AggiornaPeriodicamenteAsync();
+        }
+    }
+
+    private async Task Carica()
+    {
+        try
+        {
+            ordini = await Ordini.OrdiniDelTavoloAsync(IdTavolo);
+            errore = null;
+        }
+        catch (SqlException)
+        {
+            errore = "Impossibile leggere gli ordini. Verificare la connessione al database.";
+        }
+    }
+
+    // Aggiornamento automatico ogni 10 secondi
+    private async Task AggiornaPeriodicamenteAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cts.Token))
+            {
+                await Carica();
+                if (cts.IsCancellationRequested) break;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // pagina chiusa: il ciclo termina
+        }
+    }
+
+    private Task Annulla(int idOrdine) =>
+        Cambia(() => Ordini.AnnullaAsync(idOrdine, IdTavolo),
+               "L'ordine è stato preso in carico dalla cucina: non si può più annullare.");
+
+    private Task Portato(int idOrdine) =>
+        Cambia(() => Ordini.SegnaServitoAsync(idOrdine, IdTavolo),
+               "Lo stato dell'ordine è cambiato: elenco aggiornato.");
+
+    private async Task Cambia(Func<Task<bool>> operazione, string messaggioConflitto)
+    {
+        daAnnullare = null;
+        try
+        {
+            var riuscita = await operazione();
+            avviso = riuscita ? null : messaggioConflitto;
+        }
+        catch (SqlException ex)
+        {
+            avviso = ErroriDatabase.MessaggioRegola(ex) ?? "Operazione non riuscita. Riprovare.";
+        }
+
+        await Carica();
+    }
+
+    private static string Etichetta(string stato) => stato.Replace('_', ' ');
+
+    private static string Euro(decimal importo) =>
+        $"€ {importo.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))}";
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        cts.Dispose();
+    }
+}

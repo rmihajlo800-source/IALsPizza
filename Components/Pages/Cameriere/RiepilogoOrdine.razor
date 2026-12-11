@@ -1,0 +1,107 @@
+﻿@page "/cameriere/tavoli/{IdTavolo:int}/nuovo-ordine/riepilogo"
+@using Microsoft.Data.SqlClient
+@inject BozzaOrdine Bozza
+@inject OrdiniRepository Ordini
+@inject NavigationManager Navigation
+
+<PageTitle>Riepilogo - Tavolo @IdTavolo</PageTitle>
+
+<SectionContent SectionName="indietro">
+    <a href="/cameriere/tavoli/@IdTavolo/nuovo-ordine" class="link-indietro" aria-label="Torna al nuovo ordine">
+        <span class="icona-indietro" aria-hidden="true"></span>
+    </a>
+</SectionContent>
+
+<SectionContent SectionName="titolo">
+    <h1>Riepilogo</h1>
+</SectionContent>
+
+<div class="riepilogo">
+    <p class="riepilogo-tavolo">Tavolo @IdTavolo</p>
+
+    @if (errore is not null)
+    {
+        <p class="riepilogo-errore" role="alert">@errore</p>
+    }
+
+    <div class="riepilogo-card">
+        @if (Bozza.Righe.Count == 0)
+        {
+            <p class="riepilogo-vuoto">Nessun prodotto nell'ordine.</p>
+        }
+        else
+        {
+            <ul class="righe">
+                @foreach (var r in Bozza.Righe)
+                {
+                    <li class="riga">
+                        <div class="riga-testo">
+                            <span class="riga-nome">@r.Quantita × @r.Nome</span>
+                            @if (r.TestoPersonalizzazioni is not null)
+                            {
+                                <span class="riga-pers">@r.TestoPersonalizzazioni</span>
+                            }
+                        </div>
+                        <span class="riga-prezzo">@Euro(r.Totale)</span>
+                        <button type="button" class="btn-rimuovi"
+                                aria-label="Rimuovi @r.Nome dall'ordine"
+                                @onclick="() => Bozza.Rimuovi(r.Id)">
+                            X
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="barra-totale">
+        <p class="totale">
+            <span class="totale-etichetta">TOTALE:</span>
+            <span class="totale-importo">@Euro(Bozza.Totale)</span>
+        </p>
+        <button type="button" class="btn-conferma"
+                disabled="@(Bozza.Righe.Count == 0 || inCorso)"
+                @onclick="Conferma">
+            CONFERMA
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int IdTavolo { get; set; }
+
+    private bool inCorso;
+    private string? errore;
+
+    // Se si arriva con un URL di un altro tavolo la bozza viene scartata, e il riepilogo risulta vuoto
+    protected override void OnInitialized() => Bozza.Avvia(IdTavolo);
+
+    private async Task Conferma()
+    {
+        // Il flag si imposta prima del primo await: un secondo tocco ravvicinato non crea un secondo ordine
+        if (inCorso || Bozza.Righe.Count == 0) return;
+        inCorso = true;
+        errore = null;
+
+        try
+        {
+            await Ordini.ConfermaAsync(IdTavolo, Bozza.Righe);
+            Bozza.Svuota();
+            Navigation.NavigateTo("/cameriere/tavoli");
+        }
+        catch (SqlException ex)
+        {
+            // La bozza resta intatta: il cameriere può correggere
+            errore = ErroriDatabase.MessaggioRegola(ex)
+                     ?? "Impossibile confermare l'ordine. Riprovare.";
+        }
+        finally
+        {
+            inCorso = false;
+        }
+    }
+
+    private static string Euro(decimal importo) =>
+        $"€ {importo.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))}";
+}

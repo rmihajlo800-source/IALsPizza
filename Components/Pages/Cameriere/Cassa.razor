@@ -1,0 +1,234 @@
+﻿@page "/cameriere/tavoli/{IdTavolo:int}/cassa"
+@implements IDisposable
+@using Microsoft.Data.SqlClient
+@inject OrdiniRepository Ordini
+@inject NavigationManager Navigation
+
+<PageTitle>Cassa - Tavolo @IdTavolo</PageTitle>
+
+<SectionContent SectionName="indietro">
+    <a href="/cameriere/tavoli/@IdTavolo" class="link-indietro" aria-label="Torna al tavolo">
+        <span class="icona-indietro" aria-hidden="true"></span>
+    </a>
+</SectionContent>
+
+<SectionContent SectionName="titolo">
+    <h1>Cassa</h1>
+</SectionContent>
+
+<div class="cassa">
+    <p class="cassa-tavolo">Tavolo @IdTavolo</p>
+
+    @if (errore is not null)
+    {
+        <p class="cassa-avviso" role="alert">@errore</p>
+    }
+
+    @if (avviso is not null)
+    {
+        <p class="cassa-info" role="status">@avviso</p>
+    }
+
+    @if (conto is null)
+    {
+        @if (errore is null)
+        {
+            <p class="cassa-messaggio">Caricamento…</p>
+        }
+    }
+    else
+    {
+        @if (conto.HaOrdiniDaServire)
+        {
+            <p class="cassa-avviso" role="alert">
+                Ci sono ordini non ancora serviti: il pagamento non è consentito.
+            </p>
+        }
+
+        <div class="cassa-card">
+            <h2 class="cassa-card-titolo">ORDINI</h2>
+
+            @if (conto.Ordini.Count == 0)
+            {
+                <p class="cassa-vuoto">Nessun ordine da pagare</p>
+            }
+            else
+            {
+                <ul class="cassa-ordini" tabindex="0" aria-label="Ordini da pagare">
+                    @foreach (var o in conto.Ordini)
+                    {
+                        <li>n. @o.Numero – @Euro(o.Totale)</li>
+                    }
+                </ul>
+            }
+        </div>
+
+        <p class="cassa-totale">
+            <span>TOTALE:</span>
+            <span class="cassa-importo">@Euro(Totale)</span>
+        </p>
+
+        <p class="cassa-etichetta" id="etichetta-modalita">Modalità pagamento</p>
+
+        <div class="cassa-azioni">
+            <button type="button" class="pagamento"
+                    aria-pressed="@(modalita == "carta" ? "true" : "false")"
+                    aria-describedby="etichetta-modalita"
+                    @onclick="@(() => modalita = "carta")">
+                <span class="pagamento-icona" aria-hidden="true">
+                    @if(modalita == "carta")
+                    {
+                        <img 
+                            src="/assets/check-mark-svgrepo-com.svg" 
+                            alt="Selezionato" 
+                            width="40" 
+                            height="40"
+                            class="pagamento-icona-selezionata"
+                        />
+                    }
+                </span>
+                <span>carta</span>
+            </button>
+
+            <button type="button" class="pagamento"
+                    aria-pressed="@(modalita == "contanti" ? "true" : "false")"
+                    aria-describedby="etichetta-modalita"
+                    @onclick="@(() => modalita = "contanti")">
+                <span class="pagamento-icona" aria-hidden="true">
+                    @if (modalita == "contanti")
+                    {
+                        <img 
+                            src="/assets/check-mark-svgrepo-com.svg" 
+                            alt="Selezionato" 
+                            width="40" 
+                            height="40"
+                            class="pagamento-icona-selezionata"
+                        />
+                    }
+                </span>
+                <span>contanti</span>
+            </button>
+
+            <button type="button" class="btn-conferma" disabled="@(!Confermabile)"
+                    @onclick="Conferma">
+                CONFERMA
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int IdTavolo { get; set; }
+
+    private ContoTavolo? conto;
+    private string? modalita;          // "carta" oppure "contanti"
+    private bool inCorso;
+    private string? errore;
+    private string? avviso;
+    private readonly CancellationTokenSource cts = new();
+
+    private decimal Totale => conto?.Ordini.Sum(o => o.Totale) ?? 0;
+
+    // Serve almeno un ordine, nessun ordine da servire e una modalità scelta
+    private bool Confermabile =>
+        conto is not null
+        && !conto.HaOrdiniDaServire
+        && conto.Ordini.Count > 0
+        && modalita is not null
+        && !inCorso;
+
+    protected override async Task OnInitializedAsync() => await Carica();
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = AggiornaPeriodicamenteAsync();
+        }
+    }
+
+    private async Task Carica()
+    {
+        try
+        {
+            conto = await Ordini.ContoAsync(IdTavolo);
+            errore = null;
+        }
+        catch (SqlException)
+        {
+            errore = "Impossibile leggere il conto. Verificare la connessione al database.";
+        }
+    }
+
+    // Aggiornamento automatico entro 10 secondi
+    private async Task AggiornaPeriodicamenteAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cts.Token))
+            {
+                if (!inCorso)
+                {
+                    await Carica();
+                    if (cts.IsCancellationRequested) break;
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // pagina chiusa: il ciclo termina
+        }
+    }
+
+    private async Task Conferma()
+    {
+        // Il flag si imposta prima del primo await: un secondo tocco ravvicinato non registra due pagamenti
+        if (!Confermabile) return;
+        inCorso = true;
+        errore = null;
+        avviso = null;
+
+        try
+        {
+            var idOrdini = conto!.Ordini.Select(o => o.Numero).ToList();
+            var esito = await Ordini.PagaTavoloAsync(IdTavolo, idOrdini, modalita!);
+
+            switch (esito)
+            {
+                case EsitoPagamento.Riuscito:
+                    Navigation.NavigateTo("/cameriere/tavoli");
+                    return;
+
+                case EsitoPagamento.OrdiniNonServiti:
+                    avviso = "Ci sono ordini non ancora serviti: il pagamento non è consentito.";
+                    break;
+
+                case EsitoPagamento.ContoCambiato:
+                    avviso = "Il conto è cambiato nel frattempo: controllare gli importi e riprovare.";
+                    break;
+            }
+        }
+        catch (SqlException ex)
+        {
+            errore = ErroriDatabase.MessaggioRegola(ex) ?? "Pagamento non registrato. Riprovare.";
+        }
+        finally
+        {
+            inCorso = false;
+        }
+
+        await Carica();
+    }
+
+    private static string Euro(decimal importo) =>
+        $"€ {importo.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("it-IT"))}";
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        cts.Dispose();
+    }
+}

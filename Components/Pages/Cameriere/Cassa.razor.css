@@ -1,0 +1,191 @@
+.cassa {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.cassa-tavolo {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 800;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--text-main);
+}
+
+.cassa-avviso {
+    margin: 0;
+    padding: .6rem .75rem;
+    background: var(--cream);
+    border: 1px solid var(--cream-border);
+    border-radius: 10px;
+    font-size: .95rem;
+    color: var(--wood-soft);
+}
+
+/* Card con gli ordini: oltre l'altezza massima scorre al suo interno */
+.cassa-card {
+    padding: .75rem;
+    background: var(--cream-soft);
+    border: 1px solid var(--cream-border);
+    border-radius: 16px;
+    box-shadow: 0 2px 6px var(--box-shade);
+}
+
+.cassa-card-titolo {
+    margin: 0 0 .5rem;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.cassa-vuoto {
+    margin: 1rem 0;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.cassa-ordini {
+    list-style: none;
+    margin: 0;
+    padding: 0 .25rem 0 0;
+    max-height: 13rem;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    font-size: 1.1rem;
+    line-height: 2;
+    color: var(--text-main);
+}
+
+.cassa-ordini::-webkit-scrollbar {
+    width: 12px;
+}
+
+.cassa-ordini::-webkit-scrollbar-track {
+    background: var(--cream-soft);
+}
+
+.cassa-ordini::-webkit-scrollbar-thumb {
+    background: var(--wood-soft);
+    border-radius: 6px;
+}
+
+.cassa-ordini:focus-visible {
+    outline: 3px solid var(--primary-red);
+    outline-offset: -3px;
+}
+
+.cassa-totale {
+    margin: .25rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem .6rem;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.cassa-importo {
+    white-space: nowrap;
+}
+
+.cassa-etichetta {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--text-main);
+}
+
+/* ---- Pulsanti: carta e contanti su una riga, CONFERMA sotto a destra ---- */
+.cassa-azioni {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .6rem;
+}
+
+.pagamento {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .6rem;
+    min-height: 52px;
+    padding: .4rem .75rem;
+    background: var(--cream);
+    border: 2px solid var(--cream-border);
+    border-radius: 999px;
+    box-shadow: 0 2px 4px var(--box-shade);
+    font-size: 1.15rem;
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+/* Modalità selezionata */
+.pagamento[aria-pressed="true"] {
+    background: var(--orange-soft);
+    border-color: var(--primary-red);
+    font-weight: 700;
+}
+
+/* Segnaposto icone: sostituire con <img> o SVG */
+.pagamento-icona {
+    flex: 0 0 32px;
+    position: relative;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--cream-soft);
+    border: 1px solid var(--cream-border);
+}
+
+.pagamento-icona-selezionata {
+    position: absolute;
+    top: -12%;
+    left: 12%;
+}
+
+.btn-conferma {
+    grid-column: 2;
+    min-height: 52px;
+    padding: .5rem 1rem;
+    background: var(--green-soft);
+    border: 2px solid var(--green-border);
+    border-radius: 999px;
+    box-shadow: 0 2px 4px var(--box-shade);
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--accent-green);
+    cursor: pointer;
+}
+
+.btn-conferma:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.pagamento:active,
+.btn-conferma:not(:disabled):active {
+    transform: scale(.97);
+}
+
+.pagamento:focus-visible,
+.btn-conferma:focus-visible {
+    outline: 3px solid var(--primary-red);
+    outline-offset: 2px;
+}
+
+.cassa-messaggio {
+    margin: 2rem 0;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+/* Avviso di conflitto (conto cambiato): arancione, diverso dall'errore rosso */
+.cassa-info {
+    margin: 0;
+    padding: .6rem .75rem;
+    background: var(--cream-soft);
+    border: 1px solid var(--cream-border);
+    border-radius: 10px;
+    font-size: .95rem;
+    color: var(--accent-tomato);
+}

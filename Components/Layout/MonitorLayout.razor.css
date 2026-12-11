@@ -1,0 +1,29 @@
+.monitor {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.monitor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 1.25rem;
+    color: var(--text-main);
+    background-color: var(--bg-main);
+}
+
+.monitor-header ::deep h1 {
+    margin: 0;
+    font-size: 1.4rem;
+}
+
+.monitor-cambia {
+    color: var(--text-main);
+}
+
+.monitor-main {
+    flex: 1;
+    padding: 1rem 1.25rem;
+}

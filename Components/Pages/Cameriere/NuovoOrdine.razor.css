@@ -1,0 +1,247 @@
+.nuovo-ordine {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+.nuovo-tavolo {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 800;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--text-main);
+}
+
+.categorie {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+}
+
+/* Pulsanti larghi rettangolari (da aggiungere immagine di sfondo) */
+.categoria {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    min-height: 80px;
+    padding: .5rem 1.5rem .5rem .75rem;
+    background-color: var(--cream-soft);
+    background-position: left center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    border: 3px solid var(--wood-border);
+    border-radius: 10px;
+    box-shadow: 0 3px 0 var(--box-shade);
+    cursor: pointer;
+}
+
+/* Immagini di sfondo: mettere i file in wwwroot/immagini/ e togliere il commento */
+/* .categoria-pizze  { background-image: url('/immagini/categoria-pizze.jpg'); } */
+/* .categoria-bibite { background-image: url('/immagini/categoria-bibite.jpg'); } */
+
+.categoria-nome {
+    font-size: 1.6rem;
+    font-weight: 900;
+    letter-spacing: .02em;
+    color: var(--text-main);
+}
+
+.categoria:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--box-shade);
+}
+
+.categoria:focus-visible {
+    outline: 3px solid var(--primary-red);
+    outline-offset: 2px;
+}
+
+/* Categoria attiva */
+.categoria[aria-pressed="true"] {
+    border-color: var(--primary-red);
+    box-shadow: 0 3px 0 var(--tomato-border);
+}
+
+/* ---- Elenco prodotti con scorrimento ---- */
+.prodotti {
+    list-style: none;
+    margin: 0;
+    padding: 0 .25rem;
+    max-height: 16rem; /* altezza massima: oltre compare la barra laterale */
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+}
+
+/* Barra di scorrimento sempre visibile (anche su browser touch) */
+.prodotti::-webkit-scrollbar {
+    width: 12px;
+}
+
+.prodotti::-webkit-scrollbar-track {
+    background: var(--cream-soft);
+}
+
+.prodotti::-webkit-scrollbar-thumb {
+    background: var(--wood-soft);
+    border-radius: 6px;
+}
+
+.prodotti:focus-visible {
+    outline: 3px solid var(--primary-red);
+    outline-offset: -3px;
+}
+
+.prodotto {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    row-gap: .3rem;
+    padding: .55rem .25rem .65rem;
+    border-bottom: 1px solid var(--wood-border);
+}
+
+.prodotto:last-child {
+    border-bottom: none;
+}
+
+.prodotto-nome {
+    font-size: 1.05rem;
+    color: var(--text-main);
+}
+
+.prodotto-prezzo {
+    justify-self: end;
+    font-size: 1rem;
+    color: var(--text-main);
+}
+
+/* ---- Pulsanti ---- */
+.btn-adatta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    grid-column: 1;
+    justify-self: start;
+    min-width: 104px;
+    min-height: 44px;
+    padding: .4rem 1.1rem;
+    background: var(--wood);
+    border: 1px solid var(--wood-border);
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.controlli {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.btn-quantita {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 1.4rem;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.btn-meno {
+    background: var(--accent-tomato);
+    border: 1px solid var(--tomato-border);
+    color: #fff;
+}
+
+.btn-piu {
+    background: var(--green-soft);
+    border: 1px solid var(--green-border);
+    color: var(--accent-green);
+}
+
+.quantita {
+    min-width: 1.8rem;
+    text-align: center;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.btn-adatta:active,
+.btn-quantita:active,
+.btn-riepilogo:active {
+    transform: scale(.96);
+}
+
+/* ---- Barra del totale (fuori dall'area scorrevole: sempre visibile) ---- */
+.barra-totale {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .25rem;
+}
+
+.totale {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem .6rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.totale-etichetta {
+    font-size: 1.05rem;
+}
+
+.totale-importo {
+    font-size: 1.05rem;
+    white-space: nowrap;
+}
+
+.btn-riepilogo {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    min-height: 48px;
+    padding: .5rem 1.3rem;
+    background: var(--cream);
+    border: 1px solid var(--cream-border);
+    border-radius: 999px;
+    box-shadow: 0 2px 4px var(--box-shade);
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+.btn-quantita:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.nuovo-messaggio {
+    margin: 1.5rem 0;
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+.nuovo-errore {
+    margin: 0;
+    padding: .6rem .75rem;
+    background: var(--orange-soft);
+    border: 1px solid var(--orange-border);
+    border-radius: 10px;
+    font-size: .95rem;
+    color: var(--accent-tomato);
+}

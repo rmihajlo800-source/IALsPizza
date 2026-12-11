@@ -1,0 +1,153 @@
+﻿@page "/cameriere/tavoli"
+@implements IDisposable
+@using Microsoft.Data.SqlClient
+@inject TavoliRepository Tavoli
+
+<PageTitle>Tavoli</PageTitle>
+
+<SectionContent SectionName="titolo">
+    <h1>Tavoli</h1>
+</SectionContent>
+
+@if (avviso is not null)
+{
+    <p class="tavoli-avviso" role="status">@avviso</p>
+}
+
+@if (errore is not null)
+{
+    <p class="tavoli-errore" role="alert">@errore</p>
+}
+else if (tavoli is null)
+{
+    <p class="tavoli-messaggio">Caricamento…</p>
+}
+else if (tavoli.Count == 0)
+{
+    <p class="tavoli-messaggio">Nessun tavolo attivo.</p>
+}
+else
+{
+    <ul class="tavoli">
+        @foreach (var t in tavoli)
+        {
+            <li class="tavolo @ClasseStato(t)">
+                <a href="/cameriere/tavoli/@t.IdTavolo" class="tavolo-link"
+                   aria-label="Apri il tavolo @t.Numero"></a>
+
+                <span class="tavolo-nome">Tavolo @t.Numero</span>
+
+                @if (t.Stato == "occupato")
+                {
+                    <div class="tavolo-sinistra">
+                        <span class="tavolo-icona" aria-hidden="true"></span>
+                        <span class="tavolo-stato stato-occupato">occupato</span>
+                    </div>
+
+                    @if (t.OrdinePronto)
+                    {
+                        <span class="tavolo-pronto">PRONTO</span>
+                        <span class="tavolo-icona tavolo-icona-grande" aria-hidden="true"></span>
+                    }
+                    else
+                    {
+                        <span class="tavolo-icona tavolo-icona-grande" aria-hidden="true"></span>
+                    }
+                }
+                else if (t.Stato == "riservato")
+                {
+                    <span class="tavolo-stato stato-riservato">riservato</span>
+                    <button type="button" class="tavolo-azione azione-libera"
+                            @onclick="() => Libera(t.IdTavolo)">
+                        LIBERA
+                    </button>
+                }
+                else
+                {
+                    <span class="tavolo-stato stato-disponibile">disponibile</span>
+                    <button type="button" class="tavolo-azione azione-riserva"
+                            @onclick="() => Riserva(t.IdTavolo)">
+                        RISERVA
+                    </button>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<TavoloElenco>? tavoli;
+    private string? errore;
+    private string? avviso;
+    private readonly CancellationTokenSource cts = new();
+
+    protected override async Task OnInitializedAsync() => await Carica();
+
+    // Il polling parte solo a rendering interattivo (non durante il prerendering)
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _ = AggiornaPeriodicamenteAsync();
+        }
+    }
+
+    private async Task Carica()
+    {
+        try
+        {
+            tavoli = await Tavoli.ElencoAttiviAsync();
+            errore = null;
+        }
+        catch (SqlException)
+        {
+            errore = "Impossibile leggere i tavoli. Verificare la connessione al database.";
+        }
+    }
+
+    // Aggiornamento automatico ogni 10 secondi
+    private async Task AggiornaPeriodicamenteAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cts.Token))
+            {
+                await Carica();
+                if (cts.IsCancellationRequested) break;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // pagina chiusa: il ciclo termina
+        }
+    }
+
+    private Task Riserva(int idTavolo) => Cambia(() => Tavoli.RiservaAsync(idTavolo));
+    private Task Libera(int idTavolo) => Cambia(() => Tavoli.LiberaAsync(idTavolo));
+
+    private async Task Cambia(Func<Task<bool>> operazione)
+    {
+        try
+        {
+            var riuscita = await operazione();
+            avviso = riuscita ? null : "Operazione non eseguita: il tavolo è stato modificato da un altro utente";
+        }
+        catch (SqlException)
+        {
+            avviso = "Operazione non riuscita. Riprovare.";
+        }
+
+        await Carica();
+    }
+
+    private static string ClasseStato(TavoloElenco t) =>
+        t.Stato == "occupato" && t.OrdinePronto ? "tavolo-con-pronto" : $"tavolo-{t.Stato}";
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        cts.Dispose();
+    }
+}
